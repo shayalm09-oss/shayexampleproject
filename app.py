@@ -57,7 +57,7 @@ FILE_ID = "1F39qqfLsWXaIvaQGqVU0DvkZvbSAiFgB"
 def load_model():
     if not os.path.exists(MODEL_PATH):
         with st.spinner("מוריד את המודל בפעם הראשונה... אנא המתיני"):
-            gdown.download(id=FILE_ID, output=MODEL_PATH, quiet=False, fuzzy=True)
+            gdown.download(id=FILE_ID, output=MODEL_PATH, quiet=False)
     return tf.keras.models.load_model(MODEL_PATH)
 
 model = load_model()

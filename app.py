@@ -29,7 +29,7 @@ st.markdown("""
         border: 2px solid #a8e6cf;
         margin-top: 1.5rem;
     }
-    /* עיצוב סרגל הצד (באנגלית) */
+    /* עיצוב סרגל הצד */
     [data-testid="stSidebar"] {
         background: linear-gradient(180deg, #e0f7fa 0%, #e8f5e9 100%);
         border-right: 2px solid #80cbc4;
@@ -47,10 +47,10 @@ st.markdown("""
     h2, h3 {
         color: #0277bd;
     }
-    /* יישור לימין עבור התוכן המרכזי בעברית */
+    /* יישור לשמאל עבור אנגלית */
     .main p, .main div, .main label {
-        direction: rtl;
-        text-align: right;
+        direction: ltr;
+        text-align: left;
     }
     /* עיצוב תיבת העלאת הקבצים */
     .stFileUploader {
@@ -62,7 +62,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# סרגל צד עם הסבר על המודל באנגלית
+# סרגל צד עם הסבר פשוט וברור על המודל באנגלית
 with st.sidebar:
     st.markdown("## 🩺 About the Model")
     st.markdown("""
@@ -74,20 +74,20 @@ with st.sidebar:
     * ✅ **No Tumor**
     """)
     st.divider()
-    st.markdown("### ⚙️ Architecture & Training")
+    st.markdown("### ⚙️ How the Model Works")
     st.markdown("""
-    * **Input Size:** 150×150 RGB images
-    * **Layers:** 3 Convolutional blocks with *BatchNormalization* and *MaxPooling*
-    * **Regularization:** *Dropout (50%)* to prevent overfitting
-    * **Output:** *Softmax* layer across 4 classes
+    * **Image Size:** Every MRI image is resized to 150×150 pixels.
+    * **Scanning:** The model scans the image in 3 steps to find important shapes and patterns.
+    * **Better Learning:** It ignores random parts during training so it learns real patterns instead of memorizing images.
+    * **Final Answer:** It calculates the chance for each of the 4 options and picks the most likely one.
     """)
     st.divider()
     st.caption("⚠️ *Note: This project is built for educational purposes only and is not a substitute for professional medical diagnosis.*")
 
-# כותרת האתר בעברית
-st.title("מערכת AI לזיהוי גידולי מוח ב-MRI 🩺🧠")
+# כותרת האתר באנגלית
+st.title("AI Brain Tumor MRI Classifier 🩺🧠")
 st.markdown(
-    "<p style='text-align: center; color: #004d40; font-size: 18px;'>העלי סריקת MRI של המוח (JPG / PNG) והמודל ינתח וייזהה את הסוג.</p>",
+    "<p style='text-align: center; color: #004d40; font-size: 18px;'>Upload a brain MRI scan (JPG / PNG) and the model will analyze it and identify the type.</p>",
     unsafe_allow_html=True
 )
 st.divider()
@@ -99,7 +99,7 @@ FILE_ID = "1F39qqfLsWXaIvaQGqVU0DvkZvbSAiFgB"
 @st.cache_resource
 def load_model():
     if not os.path.exists(MODEL_PATH):
-        with st.spinner("🩺 טוען את המודל בפעם הראשונה... אנא המתיני"):
+        with st.spinner("🩺 Loading the model for the first time... Please wait"):
             gdown.download(id=FILE_ID, output=MODEL_PATH, quiet=False)
     return tf.keras.models.load_model(MODEL_PATH)
 
@@ -108,21 +108,21 @@ model = load_model()
 # שמות הקטגוריות (לפי סדר האותיות כמו בתיקיות של הדאטה)
 class_names = ['glioma_tumor', 'meningioma_tumor', 'no_tumor', 'pituitary_tumor']
 
-# מילון לתרגום התוצאות לעברית
-hebrew_names = {
-    'glioma_tumor': 'גידול מסוג גליומה (Glioma Tumor)',
-    'meningioma_tumor': 'גידול מסוג מנינגיומה (Meningioma Tumor)',
-    'no_tumor': 'ללא גידול (No Tumor)',
-    'pituitary_tumor': 'גידול בבלוטת יותרת המוח (Pituitary Tumor)'
+# שמות נקיים לתצוגה באנגלית
+display_names = {
+    'glioma_tumor': 'Glioma Tumor',
+    'meningioma_tumor': 'Meningioma Tumor',
+    'no_tumor': 'No Tumor',
+    'pituitary_tumor': 'Pituitary Tumor'
 }
 
 # כפתור להעלאת תמונה
-uploaded_file = st.file_uploader("🏥 בחרי תמונת MRI...", type=["jpg", "jpeg", "png"])
+uploaded_file = st.file_uploader("🏥 Choose an MRI image...", type=["jpg", "jpeg", "png"])
 
 if uploaded_file is not None:
     # הצגת התמונה שהועלתה
     image = Image.open(uploaded_file).convert("RGB")
-    st.image(image, caption="🔬 סריקת ה-MRI שהועלתה", use_container_width=True)
+    st.image(image, caption="🔬 Uploaded MRI Scan", use_container_width=True)
     
     # הכנת התמונה למודל (גודל 150x150 בדיוק כמו באימון)
     img_resized = image.resize((150, 150))
@@ -130,22 +130,22 @@ if uploaded_file is not None:
     img_array = np.expand_dims(img_array, axis=0)
     
     # חיזוי
-    with st.spinner("🔬 מנתח את הסריקה..."):
+    with st.spinner("🔬 Analyzing the scan..."):
         predictions = model.predict(img_array)
         predicted_index = np.argmax(predictions[0])
         predicted_label = class_names[predicted_index]
         confidence = predictions[0][predicted_index] * 100
     
     # הצגת התוצאה בצבעים בולטים
-    result_hebrew = hebrew_names[predicted_label]
+    result_text = display_names[predicted_label]
     if predicted_label == 'no_tumor':
-        st.success(f"### ✅ תוצאה: {result_hebrew}")
+        st.success(f"### ✅ Result: {result_text}")
     else:
-        st.warning(f"### 🩺 תוצאה: {result_hebrew}")
+        st.warning(f"### 🩺 Result: {result_text}")
         
-    st.info(f"📊 **רמת ביטחון של המודל:** {confidence:.1f}%")
+    st.info(f"📊 **Model Confidence:** {confidence:.1f}%")
     
     # הצגת כל האחוזים בצורה מסודרת
-    with st.expander("📋 הצג פירוט הסתברויות לכל הסוגים"):
+    with st.expander("📋 Show probabilities for all types"):
         for i, name in enumerate(class_names):
-            st.write(f"- {hebrew_names[name]}: **{predictions[0][i]*100:.1f}%**")
+            st.write(f"- {display_names[name]}: **{predictions[0][i]*100:.1f}%**")

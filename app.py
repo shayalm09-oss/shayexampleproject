@@ -51,15 +51,13 @@ st.divider()
 
 # הגדרות המודל והקישור לגוגל דרייב
 MODEL_PATH = "brain_tumor_model.keras"
-FILE_ID = "1M2vofs_0mt3BPwpoX2pFx6d9ropSFOK7"
-
+FILE_ID = "1F39qqfLsWXaIvaQGqVU0DvkZvbSAiFgB"
 # טעינת המודל (נשמר בזיכרון כדי שהאתר יעבוד מהר)
 @st.cache_resource
 def load_model():
     if not os.path.exists(MODEL_PATH):
         with st.spinner("מוריד את המודל בפעם הראשונה... אנא המתיני"):
-            url = f"https://drive.google.com/uc?id={FILE_ID}"
-            gdown.download(url, MODEL_PATH, quiet=False)
+            gdown.download(id=FILE_ID, output=MODEL_PATH, quiet=False, fuzzy=True)
     return tf.keras.models.load_model(MODEL_PATH)
 
 model = load_model()

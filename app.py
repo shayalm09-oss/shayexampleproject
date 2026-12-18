@@ -6,57 +6,100 @@ import gdown
 import os
 
 # הגדרות עמוד בסיסיות
-st.set_page_config(page_title="זיהוי גידולי מוח", page_icon="🧠", layout="centered")
+st.set_page_config(
+    page_title="Brain Tumor MRI Classifier",
+    page_icon="🩺",
+    layout="centered",
+    initial_sidebar_state="expanded"
+)
 
-# הוספת עיצוב צבעוני לאתר (CSS)
+# עיצוב רפואי בצבעי תכלת פסטלי וירוק בהיר פסטלי (CSS)
 st.markdown("""
     <style>
-    /* רקע גרדיאנט צבעוני לכל האתר */
+    /* רקע גרדיאנט רפואי פסטלי */
     .stApp {
-        background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+        background: linear-gradient(135deg, #d4f1f9 0%, #d4f8e8 100%);
     }
-    /* עיצוב כרטיסייה מרכזית לבנה */
+    /* עיצוב הכרטיסייה המרכזית */
     .main .block-container {
-        background-color: rgba(255, 255, 255, 0.92);
+        background-color: rgba(255, 255, 255, 0.94);
         padding: 2.5rem;
         border-radius: 20px;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-        margin-top: 2rem;
+        box-shadow: 0 8px 24px rgba(0, 105, 92, 0.12);
+        border: 2px solid #a8e6cf;
+        margin-top: 1.5rem;
     }
-    /* עיצוב הכותרת הראשית */
+    /* עיצוב סרגל הצד (באנגלית) */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #e0f7fa 0%, #e8f5e9 100%);
+        border-right: 2px solid #80cbc4;
+    }
+    [data-testid="stSidebar"] * {
+        direction: ltr;
+        text-align: left;
+    }
+    /* עיצוב כותרות */
     h1 {
-        color: #4a148c;
+        color: #00695c;
         text-align: center;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
-    /* עיצוב טקסט כללי לימין (עברית) */
-    p, div, label {
+    h2, h3 {
+        color: #0277bd;
+    }
+    /* יישור לימין עבור התוכן המרכזי בעברית */
+    .main p, .main div, .main label {
         direction: rtl;
         text-align: right;
     }
-    /* מירכוז של תיבת העלאת הקבצים */
+    /* עיצוב תיבת העלאת הקבצים */
     .stFileUploader {
-        background-color: #f3e5f5;
+        background-color: #f1fbf6;
         padding: 15px;
         border-radius: 15px;
-        border: 2px dashed #7b1fa2;
+        border: 2px dashed #4db6ac;
     }
     </style>
 """, unsafe_allow_html=True)
 
-# כותרת האתר
-st.title("זיהוי גידולי מוח בצילומי MRI 🧠")
-st.markdown("<p style='text-align: center; color: #333; font-size: 18px;'>העלי תמונת MRI והמודל ינתח וייזהה אם יש גידול ואיזה סוג.</p>", unsafe_allow_html=True)
+# סרגל צד עם הסבר על המודל באנגלית
+with st.sidebar:
+    st.markdown("## 🩺 About the Model")
+    st.markdown("""
+    This web application uses a **Convolutional Neural Network (CNN)** trained to classify brain MRI scans into four categories:
+    
+    * 🧬 **Glioma Tumor**
+    * 🧠 **Meningioma Tumor**
+    * 💊 **Pituitary Tumor**
+    * ✅ **No Tumor**
+    """)
+    st.divider()
+    st.markdown("### ⚙️ Architecture & Training")
+    st.markdown("""
+    * **Input Size:** 150×150 RGB images
+    * **Layers:** 3 Convolutional blocks with *BatchNormalization* and *MaxPooling*
+    * **Regularization:** *Dropout (50%)* to prevent overfitting
+    * **Output:** *Softmax* layer across 4 classes
+    """)
+    st.divider()
+    st.caption("⚠️ *Note: This project is built for educational purposes only and is not a substitute for professional medical diagnosis.*")
+
+# כותרת האתר בעברית
+st.title("מערכת AI לזיהוי גידולי מוח ב-MRI 🩺🧠")
+st.markdown(
+    "<p style='text-align: center; color: #004d40; font-size: 18px;'>העלי סריקת MRI של המוח (JPG / PNG) והמודל ינתח וייזהה את הסוג.</p>",
+    unsafe_allow_html=True
+)
 st.divider()
 
 # הגדרות המודל והקישור לגוגל דרייב
 MODEL_PATH = "brain_tumor_model.keras"
 FILE_ID = "1F39qqfLsWXaIvaQGqVU0DvkZvbSAiFgB"
-# טעינת המודל (נשמר בזיכרון כדי שהאתר יעבוד מהר)
+
 @st.cache_resource
 def load_model():
     if not os.path.exists(MODEL_PATH):
-        with st.spinner("מוריד את המודל בפעם הראשונה... אנא המתיני"):
+        with st.spinner("🩺 טוען את המודל בפעם הראשונה... אנא המתיני"):
             gdown.download(id=FILE_ID, output=MODEL_PATH, quiet=False)
     return tf.keras.models.load_model(MODEL_PATH)
 
@@ -69,17 +112,17 @@ class_names = ['glioma_tumor', 'meningioma_tumor', 'no_tumor', 'pituitary_tumor'
 hebrew_names = {
     'glioma_tumor': 'גידול מסוג גליומה (Glioma Tumor)',
     'meningioma_tumor': 'גידול מסוג מנינגיומה (Meningioma Tumor)',
-    'no_tumor': 'אין גידול (No Tumor)',
+    'no_tumor': 'ללא גידול (No Tumor)',
     'pituitary_tumor': 'גידול בבלוטת יותרת המוח (Pituitary Tumor)'
 }
 
 # כפתור להעלאת תמונה
-uploaded_file = st.file_uploader("בחרי תמונת MRI (JPG או PNG)...", type=["jpg", "jpeg", "png"])
+uploaded_file = st.file_uploader("🏥 בחרי תמונת MRI...", type=["jpg", "jpeg", "png"])
 
 if uploaded_file is not None:
     # הצגת התמונה שהועלתה
     image = Image.open(uploaded_file).convert("RGB")
-    st.image(image, caption="התמונה שהועלתה", use_container_width=True)
+    st.image(image, caption="🔬 סריקת ה-MRI שהועלתה", use_container_width=True)
     
     # הכנת התמונה למודל (גודל 150x150 בדיוק כמו באימון)
     img_resized = image.resize((150, 150))
@@ -87,7 +130,7 @@ if uploaded_file is not None:
     img_array = np.expand_dims(img_array, axis=0)
     
     # חיזוי
-    with st.spinner("מנתח את התמונה..."):
+    with st.spinner("🔬 מנתח את הסריקה..."):
         predictions = model.predict(img_array)
         predicted_index = np.argmax(predictions[0])
         predicted_label = class_names[predicted_index]
@@ -98,11 +141,11 @@ if uploaded_file is not None:
     if predicted_label == 'no_tumor':
         st.success(f"### ✅ תוצאה: {result_hebrew}")
     else:
-        st.warning(f"### ⚠️ תוצאה: {result_hebrew}")
+        st.warning(f"### 🩺 תוצאה: {result_hebrew}")
         
-    st.info(f"**רמת ביטחון של המודל:** {confidence:.1f}%")
+    st.info(f"📊 **רמת ביטחון של המודל:** {confidence:.1f}%")
     
-    # הצגת כל האחוזים בצורה מסודרת (השורה שתוקנה!)
-    with st.expander("הצג פירוט הסתברויות לכל הסוגים"):
+    # הצגת כל האחוזים בצורה מסודרת
+    with st.expander("📋 הצג פירוט הסתברויות לכל הסוגים"):
         for i, name in enumerate(class_names):
             st.write(f"- {hebrew_names[name]}: **{predictions[0][i]*100:.1f}%**")
